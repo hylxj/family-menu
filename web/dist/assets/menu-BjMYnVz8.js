@@ -1,0 +1,1 @@
+import{G as l,g as s,A as a}from"./index-CHJP-5-7.js";const c=l("menu",()=>{const e=s(null),n=a(()=>e.value!==null);function u(o){e.value=o}function t(){e.value=null}return{weekMenu:e,hasMenu:n,setMenu:u,clearMenu:t}});export{c as u};

@@ -1,0 +1,1 @@
+import{r as e}from"./el-select-BBrz1Rp3.js";const d=s=>e.get("/dishes",{params:s}),n=s=>e.get(`/dishes/${s}`),a=s=>e.delete(`/dishes/${s}`),g=()=>e.get("/dishes/ingredients"),h=(s,t)=>e.put(`/dishes/${s}/ingredients`,t);export{g as a,a as d,n as g,d as l,h as u};

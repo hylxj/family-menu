@@ -1,115 +1,61 @@
-# 家庭饭桌决策系统
+# 家庭饭桌决策系统（Lite）
 
-> 四川人专属，告别每天纠结"晚饭吃什么"
+> 四川人专属，告别每天纠结"晚饭吃什么" —— 单二进制 + SQLite 极致轻量版，常驻内存仅 **~15–25 MB**。
 
 ## 功能特性
 
-- 🍲 **智能菜单生成**：基于家庭成员偏好 + 历史记录，自动生成 7 天不重样的晚餐菜单
-- 🛒 **购物清单聚合**：自动汇总 7 天的食材，按品类分组，方便发给妈妈
-- 👨‍👩‍👧 **家庭成员管理**：支持辣度、过敏原、忌口个性化
-- 📖 **菜谱库管理**：50 道经典川菜开箱即用，支持自定义
-- 🤖 **AI 润色**（可选）：DeepSeek API 让菜单更贴心
+- 🍲 **智能菜单生成**：基于家庭成员辣度上限、过敏食材与历史记录，自动生成 7 天不重样的晚餐菜单
+- 🛒 **购物清单聚合**：自动汇总 7 天食材，按蔬菜/肉类/水产/主食/调料分组
+- 👨‍👩‍👧 **家庭成员管理**：支持辣度上限（0–3）、过敏原、启用状态切换
+- 📖 **菜谱库管理**：内置 **55 道经典川菜 + 完整食材**，首次启动自动初始化，支持自定义增删改
+- 📜 **吃饭历史**：记录每日晚餐并用于后续去重
 
 ## 技术栈
 
 | 层级 | 技术 |
 |------|------|
-| 前端 | Vue 3 + Vite + Element Plus + Pinia |
-| 后端 | Spring Boot 3.3 + MyBatis-Plus + JDK 17 |
-| 数据库 | MySQL 8.0 |
-| 部署 | Docker + Docker Compose + Nginx |
+| 前端 | Vue 3 + Vite + Element Plus + Pinia（打包后通过 `go:embed` 内嵌到后端） |
+| 后端 | Go 标准库 `net/http`（零 Web 框架依赖） |
+| 数据库 | SQLite（纯 Go `modernc.org/sqlite`，零 CGO 依赖，单文件存储） |
+| 部署 | 单可执行文件 + `systemd`（或单个 ~20MB Docker 容器） |
 
 ## 快速开始
 
-### 本地开发
-
-#### 1. 准备数据库
-
-确保 MySQL 8.0+ 已安装并运行：
+### 本地运行
 
 ```bash
-mysql -uroot -p < backend/src/main/resources/db/schema.sql
+# 1. 构建前端并拷贝到 web/dist
+cd frontend && npm install && npm run build
+cp -r dist ../web/dist
+
+# 2. 启动服务（首次运行自动在 ./data/family_menu.db 初始化数据）
+cd ..
+go run . -addr :8080 -db ./data/family_menu.db
 ```
 
-#### 2. 启动后端
+访问：`http://localhost:8080`
+健康检查：`http://localhost:8080/api/health`
+
+### 交叉编译 Linux 单二进制
 
 ```bash
-cd backend
-# 修改 application.yml 中的数据库密码
-mvn spring-boot:run
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o family-menu-linux-amd64 .
 ```
 
-后端运行在 `http://localhost:8080/api`
-- 接口文档：`http://localhost:8080/api/doc.html`
-- 健康检查：`http://localhost:8080/api/health`
-
-#### 3. 启动前端
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-前端运行在 `http://localhost:5173`
-
-### Docker 部署
-
-```bash
-cd deploy
-cp .env.example .env
-# 编辑 .env 修改密码
-docker-compose up -d --build
-```
-
-访问：`http://服务器IP`
-
-## API 文档
-
-启动后访问 `http://localhost:8080/api/doc.html` 查看完整 API。
-
-主要接口：
-
-| 方法 | 路径 | 描述 |
-|------|------|------|
-| GET | `/api/dishes` | 菜谱列表 |
-| GET | `/api/dishes/{id}` | 菜谱详情 |
-| POST | `/api/dishes` | 新增菜谱 |
-| PUT | `/api/dishes/{id}` | 修改菜谱 |
-| DELETE | `/api/dishes/{id}` | 删除菜谱 |
-| POST | `/api/menu/generate` | 生成菜单 |
-| GET | `/api/health` | 健康检查 |
+将单个 `family-menu-linux-amd64` 传到服务器即可运行，无需安装 MySQL、JDK、Node.js 或 Nginx。详见 [docs/DEPLOY.md](docs/DEPLOY.md)。
 
 ## 目录结构
 
-```
+```text
 family-menu/
-├── backend/                 # Spring Boot 后端
-├── frontend/                # Vue 3 前端
-├── deploy/                  # Docker 部署
-│   ├── docker-compose.yml
-│   ├── .env
-│   └── mysql/init.sql
-└── docs/                    # 文档
+├── main.go                 # 服务入口（HTTP + 内嵌前端）
+├── internal/
+│   ├── db/                 # SQLite 初始化与内置 seed.sql
+│   ├── model/              # 数据结构与 JSON 模型
+│   ├── service/            # 菜谱 / 成员 / 用餐记录 / 菜单生成算法
+│   └── handler/            # /api/* 路由处理
+├── web/                    # 前端静态资源内嵌目录
+├── frontend/               # Vue 3 前端源码
+├── deploy/                 # systemd 服务与轻量 Docker 配置
+└── db/family_menu.sql      # 原始 MySQL 备份参考
 ```
-
-## 菜谱库
-
-默认收录 **50 道经典川菜**：
-- 主荤 30 道（麻婆豆腐、回锅肉、鱼香肉丝、宫保鸡丁...）
-- 素菜 15 道（干煸四季豆、虎皮青椒、鱼香茄子...）
-- 汤 10 道（番茄蛋汤、莲藕排骨汤、酸萝卜老鸭汤...）
-
-详见 `backend/src/main/resources/db/schema.sql`
-
-## 后续计划
-
-- [ ] 微信小程序版（给妈妈用）
-- [ ] 食材价格预估
-- [ ] 营养分析（热量/蛋白质/维生素）
-- [ ] 一周菜谱导入导出（分享给家人）
-- [ ] AI 智能推荐（基于季节、当天天气）
-
-## License
-
-MIT

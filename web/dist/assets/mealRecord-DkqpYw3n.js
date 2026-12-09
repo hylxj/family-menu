@@ -1,0 +1,1 @@
+import{r as s}from"./el-select-BBrz1Rp3.js";const a=e=>s.post("/meal-records",e),t=(e,r="dinner")=>s.get("/meal-records",{params:{date:e,mealType:r}}),l=(e={})=>s.get("/meal-records/history",{params:e}),c=e=>s.delete(`/meal-records/${e}`);export{c as d,t as g,l,a as s};
